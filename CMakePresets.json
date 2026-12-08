@@ -1,0 +1,32 @@
+{
+    "version": 3,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 21,
+        "patch": 0
+    },
+    "configurePresets": [
+        {
+            "name": "mingw64",
+            "displayName": "MinGW 64-bit (Qt 5.15.2)",
+            "description": "GCC 8.1.0 + Qt 5.15.2 MinGW",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build",
+            "toolchainFile": "${sourceDir}/toolchain-mingw64.cmake",
+            "cacheVariables": {
+                "CMAKE_PREFIX_PATH": "C:/Qt/5.15.2/mingw81_64",
+                "CMAKE_MAKE_PROGRAM": "C:/Qt/Tools/Ninja/ninja.exe",
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "mingw64-release",
+            "displayName": "Release Build",
+            "configurePreset": "mingw64",
+            "configuration": "Release",
+            "jobs": 4
+        }
+    ]
+}

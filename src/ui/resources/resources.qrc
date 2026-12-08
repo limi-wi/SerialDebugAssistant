@@ -1,0 +1,31 @@
+<RCC>
+    <qresource prefix="/icons">
+        <file alias="app.svg">icons/app.svg</file>
+        <file alias="tab_serial.svg">icons/tab_serial.svg</file>
+        <file alias="tab_udp.svg">icons/tab_udp.svg</file>
+        <!-- 【新增】MQTT 标签页图标（文件本来就在资源目录里，这里补上引用） -->
+        <file alias="tab_mqtt.svg">icons/tab_mqtt.svg</file>
+        <file alias="btn_send.svg">icons/btn_send.svg</file>
+        <file alias="btn_clear.svg">icons/btn_clear.svg</file>
+        <file alias="btn_refresh.svg">icons/btn_refresh.svg</file>
+        <file alias="btn_connect.svg">icons/btn_connect.svg</file>
+        <file alias="btn_disconnect.svg">icons/btn_disconnect.svg</file>
+        <file alias="led_on.svg">icons/led_on.svg</file>
+        <file alias="led_off.svg">icons/led_off.svg</file>
+    </qresource>
+    <qresource prefix="/icons/night">
+        <file alias="tab_serial.svg">icons/night/tab_serial.svg</file>
+        <file alias="tab_udp.svg">icons/night/tab_udp.svg</file>
+        <!-- 【新增】MQTT 标签页夜间图标 -->
+        <file alias="tab_mqtt.svg">icons/night/tab_mqtt.svg</file>
+        <file alias="btn_send.svg">icons/night/btn_send.svg</file>
+        <file alias="btn_clear.svg">icons/night/btn_clear.svg</file>
+        <file alias="btn_refresh.svg">icons/night/btn_refresh.svg</file>
+        <file alias="btn_connect.svg">icons/night/btn_connect.svg</file>
+        <file alias="btn_disconnect.svg">icons/night/btn_disconnect.svg</file>
+    </qresource>
+    <qresource prefix="/styles">
+        <file alias="app.qss">styles/app.qss</file>
+        <file alias="app_night.qss">styles/app_night.qss</file>
+    </qresource>
+</RCC>

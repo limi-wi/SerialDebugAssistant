@@ -1,0 +1,357 @@
+/**
+ * @file    app.qss (日间主题 / Day Theme)
+ * @brief   全局 Qt 样式表 — 类似 CSS 的声明式样式语言
+ *
+ * ==================== 新员工必读 ====================
+ *
+ * 【QSS 是什么】
+ *   QSS (Qt Style Sheets) 是 Qt 的样式表语言，语法几乎与 CSS 完全相同。
+ *   它用声明式的方式控制 Qt 控件的外观，不需要写 C++ 代码。
+ *
+ * 【QSS vs CSS 的区别】
+ *   相同：选择器/属性/伪状态/盒模型/渐变 语法几乎一样
+ *   不同：QSS 只支持 CSS2.1 子集 + Qt 自定义属性，不支持 flexbox/grid
+ *
+ * 【选择器类型】
+ *   QMainWindow          → 类型选择器（所有 QMainWindow）
+ *   QPushButton#sendBtn  → ID 选择器（objectName="sendBtn" 的按钮）
+ *   QTabBar::tab:selected→ 子控件 + 伪状态选择器（选中的标签）
+ *   QPushButton:hover    → 伪状态选择器（鼠标悬停）
+ *   QPushButton:disabled → 伪状态选择器（禁用状态）
+ *
+ * 【盒模型（Box Model）】
+ *   margin → border → padding → content
+ *   与 CSS 完全一致：margin(外) > border(边框) > padding(内) > 内容
+ *
+ * 【颜色表示】
+ *   #RRGGBB  → 十六进制（#0078D4 = 蓝色）
+ *   rgba(r,g,b,a) → 带透明度
+ *   qlineargradient → Qt 特有的线性渐变（CSS 用 linear-gradient）
+ *
+ * 【本文件结构】
+ *   按控件类型分组，每个控件有 4 个状态：
+ *     默认 → :hover（悬停）→ :pressed（按下）→ :disabled（禁用）
+ *   遵守这个顺序可以确保样式优先级正确。
+ */
+
+/* ===================================================================
+ * 主窗口
+ * ===================================================================
+ * background-color: 窗口背景色
+ * #f0f2f5 = 浅灰蓝，比纯白柔和，减少视觉疲劳
+ */
+QMainWindow {
+    background-color: #f0f2f5;
+}
+
+/* ===================================================================
+ * QTabWidget — 标签页容器
+ * ===================================================================
+ * QTabWidget::pane  → 标签页内容区域（不含标签栏）
+ * QTabBar::tab      → 单个标签按钮
+ *   :selected       → 当前选中的标签
+ *   :hover:!selected→ 鼠标悬停但未选中的标签（!selected=非选中状态取反）
+ */
+QTabWidget::pane {
+    border: 1px solid #d0d0d0;
+    border-top: none;                  /* 去掉顶部边框（标签栏已覆盖） */
+    background: #ffffff;
+    border-radius: 0 0 4px 4px;        /* 仅底部圆角 */
+}
+
+QTabBar::tab {
+    background: #e8e8e8;               /* 未选中标签：浅灰背景 */
+    border: 1px solid #d0d0d0;
+    border-bottom: none;               /* 去掉底部边框，与 pane 无缝衔接 */
+    padding: 8px 18px;                 /* 上下8px 左右18px */
+    margin-right: 2px;                 /* 标签之间 2px 间距 */
+    border-radius: 4px 4px 0 0;        /* 仅顶部圆角 */
+    font-size: 13px;
+    color: #555;                       /* 未选中：灰色文字 */
+}
+
+QTabBar::tab:selected {
+    background: #ffffff;               /* 选中：白色背景（与 pane 同色） */
+    color: #0078D4;                    /* 选中：蓝色文字 */
+    font-weight: bold;
+    border-bottom: 2px solid #0078D4;  /* 蓝色底边指示条 */
+}
+
+QTabBar::tab:hover:!selected {
+    background: #f0f0f0;               /* 悬停未选中：略深灰色 */
+}
+
+/* ===================================================================
+ * QGroupBox — 分组框（配置区/接收区/发送区容器）
+ * ===================================================================
+ * subcontrol-origin: margin → title 定位相对于 margin 区域
+ * left: 12px               → title 距离左边 12px
+ * padding: 0 6px           → title 文字左右各 6px 内边距
+ */
+QGroupBox {
+    border: 1px solid #d0d0d0;
+    border-radius: 6px;
+    margin-top: 8px;                   /* 顶部留空给 title */
+    padding-top: 14px;                 /* 内容区顶部留空 */
+    font-weight: bold;
+    color: #333;
+    background: #fafbfc;               /* 极浅灰蓝背景 */
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 12px;
+    padding: 0 6px;
+}
+
+/* ===================================================================
+ * QTextEdit — 文本编辑/显示框（接收区和发送区）
+ * ===================================================================
+ * font-family: Consolas → 等宽字体，方便对齐看 Hex 数据
+ * :focus                → 获得焦点时边框变蓝
+ */
+QTextEdit {
+    border: 1px solid #d0d0d0;
+    border-radius: 4px;
+    padding: 4px;
+    background: #ffffff;
+    font-family: "Consolas", "Courier New", monospace;
+    font-size: 12px;
+    color: #1a1a2e;                    /* 深色文字，高对比度 */
+}
+
+QTextEdit:focus {
+    border-color: #0078D4;             /* 焦点：蓝色边框 */
+}
+
+/* ===================================================================
+ * QPushButton — 按钮
+ * ===================================================================
+ * qlineargradient(x1, y1, x2, y2, stop:pos color, ...)
+ *   → Qt 的线性渐变函数（CSS 中用 linear-gradient）
+ *   x1:0 y1:0 = 起点左上
+ *   x2:0 y2:1 = 终点左下（垂直渐变）
+ *   stop:0    = 渐变起点（0%）
+ *   stop:1    = 渐变终点（100%）
+ */
+QPushButton {
+    border: 1px solid #c0c0c0;
+    border-radius: 4px;
+    padding: 5px 14px;
+    /* 垂直渐变：从浅灰(#fafafa)到中灰(#e4e4e4) */
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 #fafafa, stop:1 #e4e4e4);
+    color: #333;
+    font-size: 12px;
+    min-height: 26px;
+}
+
+QPushButton:hover {
+    /* 悬停：浅蓝渐变 + 蓝色边框 */
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 #e8f4fd, stop:1 #cce4f7);
+    border-color: #0078D4;
+}
+
+QPushButton:pressed {
+    /* 按下：更深的蓝色 */
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1,
+        stop:0 #cce4f7, stop:1 #b0d4ef);
+}
+
+QPushButton:disabled {
+    background: #f0f0f0;
+    color: #aaa;
+    border-color: #ddd;
+}
+
+/* --- 主要操作按钮（通过 objectName 选择器定位）--- */
+/* 只有 objectName="sendBtn" 的按钮才应用此样式 */
+QPushButton#sendBtn {
+    background: #0078D4;               /* 纯蓝背景，不用渐变 */
+    color: white;
+    font-weight: bold;
+    border: none;
+    padding: 6px 20px;
+}
+
+QPushButton#sendBtn:hover {
+    background: #106EBE;               /* 悬停：稍深蓝色 */
+}
+
+QPushButton#sendBtn:pressed {
+    background: #005A9E;               /* 按下：更深的蓝色 */
+}
+
+QPushButton#sendBtn:disabled {
+    background: #ccc;
+    color: #999;
+}
+
+/* ===================================================================
+ * QComboBox — 下拉选择框
+ * ===================================================================
+ * ::drop-down          → 下拉箭头区域
+ * QAbstractItemView    → 下拉列表（弹出部分）
+ * selection-background → 选中项的蓝色背景
+ */
+QComboBox {
+    border: 1px solid #c0c0c0;
+    border-radius: 4px;
+    padding: 3px 8px;
+    background: #ffffff;
+    font-size: 12px;
+    min-height: 24px;
+}
+
+QComboBox:hover {
+    border-color: #0078D4;
+}
+
+QComboBox::drop-down {
+    border: none;                      /* 去掉下拉箭头区域的边框 */
+    width: 20px;
+}
+
+QComboBox QAbstractItemView {
+    border: 1px solid #c0c0c0;
+    border-radius: 2px;
+    background: #ffffff;
+    selection-background-color: #0078D4;
+    selection-color: #ffffff;
+}
+
+/* ===================================================================
+ * QLineEdit — 单行文本输入框
+ * ===================================================================
+ */
+QLineEdit {
+    border: 1px solid #c0c0c0;
+    border-radius: 4px;
+    padding: 3px 8px;
+    background: #ffffff;
+    font-size: 12px;
+    min-height: 24px;
+}
+
+QLineEdit:focus {
+    border-color: #0078D4;
+}
+
+/* ===================================================================
+ * QSpinBox — 数字输入框
+ * ===================================================================
+ */
+QSpinBox {
+    border: 1px solid #c0c0c0;
+    border-radius: 4px;
+    padding: 3px 6px;
+    background: #ffffff;
+    font-size: 12px;
+    min-height: 24px;
+}
+
+QSpinBox:focus {
+    border-color: #0078D4;
+}
+
+/* ===================================================================
+ * QCheckBox — 复选框
+ * ===================================================================
+ * ::indicator → 复选框的方框部分
+ * spacing     → 方框与文字间距
+ */
+QCheckBox {
+    spacing: 6px;
+    font-size: 12px;
+}
+
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #c0c0c0;
+    border-radius: 2px;
+    background: #ffffff;
+}
+
+QCheckBox::indicator:checked {
+    background: #0078D4;               /* 选中：蓝色填充 */
+    border-color: #0078D4;
+}
+
+/* ===================================================================
+ * QStatusBar — 窗口底部状态栏
+ * ===================================================================
+ */
+QStatusBar {
+    background: #f0f2f5;
+    border-top: 1px solid #d0d0d0;
+    color: #666;
+    font-size: 12px;
+}
+
+/* ===================================================================
+ * QMenuBar / QMenu — 菜单栏和菜单
+ * ===================================================================
+ * ::item:selected → 菜单项被选中（鼠标悬停/键盘导航）
+ */
+QMenuBar {
+    background: #ffffff;
+    border-bottom: 1px solid #e0e0e0;
+    padding: 2px;
+}
+
+QMenuBar::item {
+    padding: 4px 12px;
+    border-radius: 4px;
+}
+
+QMenuBar::item:selected {
+    background: #e8f4fd;               /* 浅蓝高亮 */
+}
+
+QMenu {
+    background: #ffffff;
+    border: 1px solid #d0d0d0;
+    border-radius: 4px;
+    padding: 4px;
+}
+
+QMenu::item {
+    padding: 6px 24px;
+    border-radius: 3px;
+}
+
+QMenu::item:selected {
+    background: #0078D4;               /* 蓝色高亮 + 白色文字 */
+    color: #ffffff;
+}
+
+/* ===================================================================
+ * QScrollBar — 滚动条
+ * ===================================================================
+ * :vertical       → 垂直滚动条
+ * ::handle        → 滚动条滑块
+ * ::add-line / ::sub-line → 上下箭头（设为 0 隐藏）
+ */
+QScrollBar:vertical {
+    border: none;
+    background: #f0f0f0;
+    width: 8px;                        /* 细滚动条 */
+    border-radius: 4px;
+}
+
+QScrollBar::handle:vertical {
+    background: #c0c0c0;
+    border-radius: 4px;
+    min-height: 20px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: #0078D4;               /* 悬停变蓝 */
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical {
+    height: 0;                         /* 隐藏上下箭头 */
+}

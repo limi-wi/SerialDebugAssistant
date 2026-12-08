@@ -1,0 +1,9 @@
+<RCC>
+    <qresource prefix="/qml">
+        <file alias="UdpUI.qml">UdpUI.qml</file>
+        <file>TcpUI.qml</file>
+        <file>HttpUI.qml</file>
+        <!-- 【新增】MQTT 界面 QML，和其他 QML 放在一起 -->
+        <file>MQTTUI.qml</file>
+    </qresource>
+</RCC>
