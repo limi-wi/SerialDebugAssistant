@@ -32,6 +32,7 @@
 #include "modulebase.h"     // Core 层：统一的模块基类
 #include "mqttbackend.h"    // Network 层：MQTT 3.1.1 协议实现
 #include <QQuickWidget>     // 在 QWidget 标签页里嵌入 QML 界面
+#include <QVariantMap>      // 【图表模块】按 Topic 转发消息给 ChartModule（资料 3.7.2）
 
 class MqttModule : public ModuleBase
 {
@@ -133,6 +134,11 @@ signals:
     void lastErrorChanged();
     void topicsChanged();
     void messagesChanged();
+
+    // 【图表模块·资料 3.7.2】把收到的 MQTT 消息连同 Topic 一起转发给 ChartModule。
+    // 普通 dataReceived(QByteArray) 不带 Topic，所有消息只能画到同一条曲线；
+    // 这个信号多带一个 topic 字段，Chart 才能按 Topic 分成不同颜色的曲线。
+    void forwardToChart(const QVariantMap &data);
 
 private slots:
     // 后端信号 → 本模块更新状态 / 记录日志，再通知 QML

@@ -18,6 +18,25 @@
  *
  * root.backend 是本文件预留的扩展位（当前没用到）：
  *   如果以后想让 QML 直接读 MqttBackend 的 statusCode 等，可以再注入。
+ *
+ * ==================== 小白课堂：MQTT 的三个核心概念 ====================
+ *
+ *   1. Broker（消息代理 / 服务器）
+ *      所有消息都先发给它，它再转发给订阅者。本程序默认连 127.0.0.1:1883。
+ *      注意：demo002 有内置 Broker，demo 没有 —— 测试时要自己开一个（如 Mosquitto）。
+ *
+ *   2. Topic（主题）
+ *      像"频道"一样的字符串，例如 sensors/data。发布者往这个主题发消息，
+ *      订阅了这个主题的客户端就能收到。支持层级，如 home/room1/temp。
+ *
+ *   3. QoS（服务质量）
+ *      0 = 最多一次（发完不管，最快但可能丢）
+ *      1 = 至少一次（保证送到，可能重复）
+ *      2 = 恰好一次（保证且只送一次，最慢）
+ *
+ * 【订阅框和发布框为什么共用 module.topic？】
+ *   C++ 里只有一个 m_topic 属性，两个输入框都绑定到它，改一个另一个跟着变。
+ *   这样设计是为了简化，但也意味着不能同时订阅 A、发布到 B —— 了解即可。
  */
 // 【集成说明】本 QML 来自 MQTT 工程，内容保持原样；并入 demo 后资源路径为
 // qrc:/qml/MQTTUI.qml，C++ 侧的 module 对象由 MqttModule 注册。
@@ -64,6 +83,11 @@ Rectangle {
 
     // 【反向刷新】C++ 属性变化时（比如点了“加载配置”），把新值写回界面。
     // 注意每个函数名字必须叫 onXxxChanged，对应 C++ 的 xxxChanged() 信号。
+    //
+    // 【为什么不会形成"你改我、我改你"的死循环？】
+    //   用户在界面上输入 → onTextChanged → module.host = text → C++ 的 setHost()
+    //   会判断"值没变就不发信号"，所以不会回头再触发 onHostChanged。
+    //   C++ 的 setter 里那个简单的 if 判断，是双向绑定不打架的关键。
     Connections {
         target: module
         function onHostChanged() { if (module) hostField.text = module.host }

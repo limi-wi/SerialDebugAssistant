@@ -23,9 +23,8 @@
 
 #include "mainwindow.h"
 #include "thememanager.h"
-
-// TODO[练习1]: #include "settingsmanager.h"
-// TODO[练习2]: #include "languagemanager.h"
+#include "settingsmanager.h"
+#include "languagemanager.h"
 
 #include <QApplication>
 #include <QTranslator>
@@ -39,6 +38,8 @@ int main(int argc, char *argv[])
     // 第 1 步：创建 QApplication（必须是第一个 Qt 对象）
     // ================================================================
     QApplication app(argc, argv);
+    //
+    Q_INIT_RESOURCE(resources);
     app.setApplicationName("SDA_Demo");
     app.setApplicationVersion("1.0.0");
     app.setOrganizationName("SDA_Project");
@@ -47,19 +48,15 @@ int main(int argc, char *argv[])
     // 第 2 步：初始化全局服务
     // ================================================================
 
-    // 主题管理器 — 日间/夜间主题
+    // 配置持久化：恢复上次的主题和语言（不再写死日间主题）
+    auto *settings = SettingsManager::instance();
     auto *themeMgr = ThemeManager::instance();
+    themeMgr->setTheme(static_cast<ThemeManager::Theme>(settings->theme()));
 
-    // TODO[练习1] — 初始化 SettingsManager
-    //    auto *settings = SettingsManager::instance();
-    //    themeMgr->setTheme(static_cast<ThemeManager::Theme>(settings->theme()));
-
-    // 默认使用日间主题
-    themeMgr->setTheme(ThemeManager::Day);
-
-    // TODO[练习2] — 初始化 LanguageManager
-    //    auto *langMgr = LanguageManager::instance();
-    //    langMgr->setLanguage(static_cast<LanguageManager::Language>(settings->language()));
+    // 加载应用翻译（中文 / English / 日本語）—— 翻译器在此刻才真正安装
+    // 必须在 MainWindow 构造之前调用，这样窗口第一帧就是正确语言，不会中英混排
+    LanguageManager::instance()->setLanguage(
+        static_cast<LanguageManager::Language>(settings->language()));
 
     // ================================================================
     // 第 3 步：加载翻译文件

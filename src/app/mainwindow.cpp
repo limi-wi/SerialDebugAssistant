@@ -21,9 +21,10 @@
 #include "tcpmodule.h"
 #include "httpmodule.h"
 #include "mqttmodule.h"   // 【新增】MQTT 标签页模块
+#include "chartmodule.h"  // 【图表模块】实时曲线页
 
 // TODO[练习1]: #include "settingsmanager.h"
-// TODO[练习2]: #include "languagemanager.h"
+#include "languagemanager.h"   // 【练习2】语言切换菜单需要访问单例
 
 #include <QMenuBar>
 #include <QMenu>
@@ -39,6 +40,7 @@
 #include <QThread>
 #include <QMutex>
 #include <QElapsedTimer>
+#include <QVariantMap>   // 【图表模块】MQTT → Chart 的结构化数据
 #include <cstring>
 #include <cmath>
 #include <vector>
@@ -79,6 +81,47 @@ MainWindow::MainWindow(QWidget *parent)
     m_mqttModule = new MqttModule(this);
     m_tabWidget->addTab(m_mqttModule, QIcon(":/icons/tab_mqtt.svg"), tr("MQTT"));
 
+    // ==========================================
+    // 6. 【图表模块】Chart 页 → 标签页 5
+    //    图表本身不发数据，只监听其他模块的 dataReceived 信号来画曲线
+    // ==========================================
+    m_chartModule = new ChartModule(this);
+    // 复用资源里已有的刷新图标（和 demo002 一致），无需改 qrc
+    m_tabWidget->addTab(m_chartModule,
+        QIcon(":/icons/btn_refresh.svg"), tr("Chart"));
+
+    // ------------------------------------------
+    // 【小白课堂：数据是怎么"流"到图表的？】
+    //   想象五个模块是五个"供水站"，图表是"水池"：
+    //   每个供水站收到水（数据）时，都会打开阀门（发 dataReceived 信号），
+    //   水顺着管道（connect）流进 feedData()，最后汇入水池（Chart）。
+    //
+    //   connect(供水站, 信号, 接收方, 处理方式) 就是铺管道的动作：
+    //   下面五行把 Serial/TCP/UDP/HTTP/MQTT 五个模块的 dataReceived
+    //   全接到了同一个 feedChart 上，所以哪个页签收到数据，图表都能画。
+    //
+    //   ⚠️ 为什么有时看不到曲线？三个常见原因：
+    //      1) 图表只画"收到的数据"(RX)，不画"发出去的"(TX)——发出去不算；
+    //      2) 内容必须能解析成数字，发 "hello" 这种文本会被丢弃；
+    //      3) 一个点连不成线，至少连续发 3~5 个数字才看得出折线。
+    // ------------------------------------------
+    // 这个 lambda 就是"管道尽头的水龙头"：数据到这里就被倒进图表
+    auto feedChart = [this](const QByteArray &data) {
+        if (m_chartModule) m_chartModule->feedData(data);
+    };
+    connect(m_serialModule, &SerialModule::dataReceived, this, feedChart);
+    connect(m_tcpModule,    &TcpModule::dataReceived,    this, feedChart);
+    connect(m_udpModule,    &UdpModule::dataReceived,    this, feedChart);
+    connect(m_httpModule,   &HttpModule::dataReceived,   this, feedChart);
+    connect(m_mqttModule,   &MqttModule::dataReceived,   this, feedChart);
+
+    // 【资料 3.7.2】MQTT 额外发一份带 Topic 的结构化数据，
+    // Chart 据此按 Topic 分系列（最多 24 条不同颜色的曲线）
+    connect(m_mqttModule, &MqttModule::forwardToChart, this,
+            [this](const QVariantMap &data) {
+                if (m_chartModule) m_chartModule->feedData(data);
+            });
+
     setCentralWidget(m_tabWidget);
     setupMenuBar();
     setupStatusBar();
@@ -110,11 +153,15 @@ void MainWindow::changeEvent(QEvent *event)
         setupStatusBar();
         m_serialModule->retranslateUi();
         m_udpModule->retranslateUi();
+        m_tcpModule->retranslateUi();   // 【补齐】TCP：基类收发区 + QML 面板
+        m_httpModule->retranslateUi();
         m_mqttModule->retranslateUi();  // 【新增】MQTT 模块的界面文字也要跟着刷新
         m_tabWidget->setTabText(0, tr("Serial"));
         m_tabWidget->setTabText(1, tr("UDP"));
         m_tabWidget->setTabText(2, tr("TCP"));      //tcp
+        m_tabWidget->setTabText(3, tr("HTTP"));     // 【补齐】标签页 3 = HTTP
         m_tabWidget->setTabText(4, tr("MQTT"));     // 【新增】标签页 4 = MQTT
+        m_tabWidget->setTabText(5, tr("Chart"));    // 【图表模块】标签页 5 = Chart
     }
     QMainWindow::changeEvent(event);
 }
@@ -160,20 +207,23 @@ void MainWindow::setupMenuBar()
     connect(dayAction, &QAction::triggered, this, [this]() { applyTheme(ThemeManager::Day); });
     connect(nightAction, &QAction::triggered, this, [this]() { applyTheme(ThemeManager::Night); });
 
-    // ====================================================================
-    // TODO[练习2] — 语言切换菜单
-    //
-    // 参考下面的主题菜单实现，添加 Language 子菜单：
-    //   - 中文 (Chinese)
-    //   - English
-    //   - 使用 QActionGroup 实现互斥单选
-    //   - 连接 LanguageManager::setLanguage() 信号
-    //
-    //   QMenu *langMenu = settingsMenu->addMenu(tr("Language"));
-    //   QActionGroup *langGroup = new QActionGroup(this);
-    //   langGroup->setExclusive(true);
-    //   ...
-    // ====================================================================
+    // ---------- 语言切换 ----------
+    QMenu *langMenu = settingsMenu->addMenu(tr("Language"));
+    QActionGroup *langGroup = new QActionGroup(this);
+    langGroup->setExclusive(true);
+
+    auto addLangAction = [this, langMenu, langGroup](const QString &text, LanguageManager::Language lang) {
+        QAction *a = langMenu->addAction(text);
+        a->setCheckable(true);
+        a->setChecked(LanguageManager::instance()->currentLanguage() == lang);
+        langGroup->addAction(a);
+        connect(a, &QAction::triggered, this, [lang]() {
+            LanguageManager::instance()->setLanguage(lang);
+        });
+    };
+    addLangAction(tr("Chinese"),  LanguageManager::Chinese);
+    addLangAction(tr("English"),  LanguageManager::English);
+    addLangAction(tr("Japanese"), LanguageManager::Japanese);
 
     settingsMenu->addSeparator();
 
@@ -222,6 +272,8 @@ void MainWindow::applyTheme(ThemeManager::Theme theme)
     }
     m_tabWidget->setTabIcon(0, QIcon(mgr->iconPath("tab_serial.svg")));
     m_tabWidget->setTabIcon(1, QIcon(mgr->iconPath("tab_udp.svg")));
+    m_tabWidget->setTabIcon(2, QIcon(mgr->iconPath("tab_tcp.svg")));   // 【新增】TCP 标签图标跟随主题
+    m_tabWidget->setTabIcon(3, QIcon(mgr->iconPath("tab_http.svg")));  // 【新增】HTTP 标签图标跟随主题
     m_tabWidget->setTabIcon(4, QIcon(mgr->iconPath("tab_mqtt.svg")));  // 【新增】MQTT 标签图标跟随主题
 }
 

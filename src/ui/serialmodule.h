@@ -15,6 +15,18 @@
  *   SerialModule（UI 层）：配置界面、数据展示、按钮响应
  *   通过信号槽连接：Backend::dataReceived → Module::appendRxData
  *   这就是分层架构的价值：各层专注自己的事
+ *
+ * 【本模块没有用 QML，和其他模块有什么区别？】
+ *   串口模块用的是传统的 .ui 文件（Qt Designer 拖控件生成），
+ *   编译后生成 ui_serialconfig.h，C++ 直接拿控件指针操作。
+ *   TCP/UDP/HTTP/MQTT 用的是 QML 声明式界面。
+ *   两种方式并存，正好可以对比学习：
+ *     .ui 方式：控件在 C++ 里直接访问，精确、类型安全
+ *     QML 方式：界面和逻辑分离，界面改起来更灵活
+ *
+ * 【为什么有个 QTimer 扫描定时器？】
+ *    USB 转串口设备经常热插拔。每秒枚举一次系统串口列表，
+ *   发现变化就刷新下拉框，用户不用手动点"刷新"也能看到新插入的设备。
  */
 
 #ifndef SERIALMODULE_H

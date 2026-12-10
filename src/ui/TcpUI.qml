@@ -14,6 +14,24 @@
  *   module.loadConfig()
  *   module.localAddresses()  → QStringList（单个字符串也兼容）
  *   backend.isBound（建议带 NOTIFY）+ statusChanged(bool) 信号
+ *
+ * ==================== 小白课堂：这个文件为什么反复强调 module/backend？ ====================
+ *   QML 里访问 C++ 对象有两条路：
+ *     1. C++ 用 setContextProperty("module", 对象) 注册成"全局变量"
+ *     2. C++ 用 root->setProperty("module", 对象) 直接写进根对象属性
+ *
+ *   本文件第 28~29 行自己声明了 property QtObject backend / module，
+ *   这会"遮蔽"第 1 条路的全局变量 —— 也就是说 QML 里的 module 永远是 null，
+ *   点绑定按钮没有任何反应，而且不报错！这就是之前"TCP 不能绑定"的真正原因。
+ *
+ *   修复方法：C++ 侧（tcpmodule.cpp 的 setupQmlUi）改用第 2 条路，
+ *   直接给根对象属性赋值。所以本文件里的 module/backend 最终都有真实对象。
+ *
+ * 【模式切换】
+ *   标题栏的 modeCombo 决定当前是"服务端"还是"客户端"：
+ *     服务端：只需要填本地端口，目标 IP/端口输入框会变灰
+ *     客户端：需要填目标 IP + 端口，连接对方
+ *   模式变化时只是 UI 变化，不会自动断开已有连接。
  */
 
 import QtQuick 2.15
@@ -40,6 +58,10 @@ Rectangle {
     function acC()     { return nightMode ? "#60a5fa" : "#0078D4" }
 
     // 监听后端状态变化。
+    // 【为什么需要这个 Connections？】
+    //   C++ 的 backend 没有把 isBound 声明成 Q_PROPERTY（就没有 NOTIFY 信号），
+    //   所以 QML 无法自动感知状态变化。只能靠 backend 主动发 statusChanged(bool)，
+    //   这里收到信号后手动更新 root.isBound，状态灯和按钮文字才会跟着变。
     // 若 backend.isBound 带 NOTIFY，可删掉本段，仅靠上面的属性绑定即可。
     Connections {
         target: root.backend
@@ -48,6 +70,13 @@ Rectangle {
 
     // C++ 可能在 QML 创建完成后才设置 module，
     // 所以不能只写 Component.onCompleted，用 onModuleChanged 更可靠。
+    // 【onModuleChanged 是什么？】
+    //   QML 里任何属性都有自动生成的 on属性名Changed 信号处理器。
+    //   module 一开始是 null，C++ 后面 setProperty 塞进来时会触发这个处理器，
+    //   此时才去调用 module.localAddresses() 拿本机 IP 列表，避免空指针。
+    // 【为什么要兼容 string 和数组两种返回值？】
+    //   TcpModule::localAddresses() 返回 QStringList（QML 里是数组），
+    //   但有些旧版本返回逗号拼接的字符串。这里两种都兼容，健壮性好。
     onModuleChanged: {
         if (!module) return
         var ips = module.localAddresses()

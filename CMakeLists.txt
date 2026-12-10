@@ -77,6 +77,7 @@ find_package(Qt5 REQUIRED COMPONENTS
     Network           # 网络通信：QUdpSocket、QTcpSocket 等
     OpenGL            # OpenGL 渲染窗口（Qt5 中对应 Qt5::OpenGL）
     QuickWidgets      # 在 QWidget 窗口中嵌入 QML 界面
+    PrintSupport      # 【图表模块】QCustomPlot 的 savePdf() 导出 PDF 依赖 Qt5::PrintSupport
 )
 
 # ---- 子目录（严格按依赖顺序） ----

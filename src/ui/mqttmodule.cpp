@@ -1,9 +1,13 @@
 #include "mqttmodule.h"
 
 #include "thememanager.h"
+#include "languagemanager.h"
 
+#include <QQmlEngine>      // retranslate() 需要完整类型
 #include <QSettings>      // 配置持久化：保存/加载连接参数
 #include <QDebug>
+#include <QDateTime>      // 【图表模块】给转发给 Chart 的消息打时间戳
+#include <QVariantMap>    // 【图表模块】结构化数据 {topic, payload, time}
 #include <QQuickItem>
 #include <QQmlContext>    // setContextProperty：把 C++ 对象暴露给 QML
 #include <QQmlError>
@@ -48,6 +52,12 @@ MqttModule::MqttModule(QWidget *parent)
             this, &MqttModule::topicsChanged);
 
     setupQmlUi();
+
+    // qsTr() 不会自动跟进 QTranslator，切换语言时须显式让 QML 重新翻译
+    connect(LanguageManager::instance(), &LanguageManager::languageChanged,
+            this, [this]() {
+                if (m_quickWidget->engine()) m_quickWidget->engine()->retranslate();
+            });
 
     // MQTTUI.qml 自带消息输入框和消息记录区，隐藏基类通用收发区，避免重复
     m_rxGroupBox->hide();
@@ -329,6 +339,16 @@ void MqttModule::onMessageReceived(const QString &topic, const QString &payload)
     qDebug() << "MQTT 收到消息:" << topic << payload;
     m_messages.append(QStringLiteral("[接收] %1: %2").arg(topic, payload));
     emit messagesChanged();
+
+    // 【图表模块·资料 3.7.2】除了基类的 dataReceived，再发一份带 Topic 的结构化数据。
+    // MainWindow 把它接到 ChartModule::feedData(QVariantMap)，
+    // Chart 就按 topic 建系列（sensors/data、sensors/temp 各一条曲线）。
+    QVariantMap chartData;
+    chartData.insert(QStringLiteral("topic"), topic);
+    chartData.insert(QStringLiteral("payload"), payload.toUtf8());
+    chartData.insert(QStringLiteral("time"),
+                     QDateTime::currentDateTime().toSecsSinceEpoch());
+    emit forwardToChart(chartData);
 }
 
 // ============================================================================

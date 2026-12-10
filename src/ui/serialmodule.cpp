@@ -15,6 +15,20 @@
  *   - QUiLoader / ui_xxx.h：.ui 文件编译后生成的 C++ 类
  *   - QComboBox::currentData()：存储额外数据（如枚举值）
  *   - QTimer：周期性任务（每秒扫描串口变化）
+ *
+ * ==================== 小白课堂：信号槽的"多对多" ====================
+ *   构造函数里 m_backend 的 dataReceived 信号只连到了 appendRxData。
+ *   但 MainWindow 还会连接 m_module 的 dataReceived 信号到 Chart 模块。
+ *   所以数据到达后会发生两件事：
+ *     1. 显示在接收区（appendRxData）
+ *     2. 发信号给 MainWindow → Chart 模块尝试解析成数字画图
+ *   一个信号可以触发多个接收者，互不干扰 —— 这是 Qt 信号槽的重要特性。
+ *
+ * 【currentText() 和 currentData() 的区别】
+ *   下拉框每一项可以有两份数据：
+ *     currentText()：用户看到的文字，例如 "1.5"
+ *     currentData()：程序内部用的值，例如 QSerialPort::OneAndHalfStop 枚举
+ *   显示给人看用 Text，传给函数用 Data，不要把两者搞混。
  */
 #include "serialmodule.h"
 #include "commonwidgets.h"

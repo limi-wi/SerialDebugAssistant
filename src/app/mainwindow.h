@@ -42,6 +42,7 @@ class UdpModule;
 class TcpModule;
 class HttpModule;
 class MqttModule;   // 【新增】MQTT 标签页模块（前向声明，减少头文件依赖）
+class ChartModule;  // 【图表模块】实时曲线页（前向声明，减少头文件依赖）
 
 // TODO[练习1]: 添加 SettingsManager 头文件
 // #include "settingsmanager.h"
@@ -95,7 +96,9 @@ private:
     HttpModule   *m_httpModule   = nullptr;
     // 【新增】MQTT 模块：负责 Broker 连接、订阅/发布和 QML 界面
     MqttModule   *m_mqttModule   = nullptr;
-    QQuickWidget *m_tcpQuickWidget = nullptr;
+    // 【图表模块】Chart 页：接收各模块的数据并实时绘制曲线
+    ChartModule  *m_chartModule  = nullptr;
+    // QQuickWidget *m_tcpQuickWidget = nullptr;
 };
 
 #endif // MAINWINDOW_H

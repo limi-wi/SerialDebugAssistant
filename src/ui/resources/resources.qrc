@@ -3,8 +3,10 @@
         <file alias="app.svg">icons/app.svg</file>
         <file alias="tab_serial.svg">icons/tab_serial.svg</file>
         <file alias="tab_udp.svg">icons/tab_udp.svg</file>
-        <!-- 【新增】MQTT 标签页图标（文件本来就在资源目录里，这里补上引用） -->
         <file alias="tab_mqtt.svg">icons/tab_mqtt.svg</file>
+        <!-- 【修正】alias 决定运行时路径：:/icons/tab_tcp.svg、:/icons/tab_http.svg -->
+        <file alias="tab_tcp.svg">icons/tab_tcp.svg</file>
+        <file alias="tab_http.svg">icons/tab_http.svg</file>
         <file alias="btn_send.svg">icons/btn_send.svg</file>
         <file alias="btn_clear.svg">icons/btn_clear.svg</file>
         <file alias="btn_refresh.svg">icons/btn_refresh.svg</file>
@@ -16,8 +18,10 @@
     <qresource prefix="/icons/night">
         <file alias="tab_serial.svg">icons/night/tab_serial.svg</file>
         <file alias="tab_udp.svg">icons/night/tab_udp.svg</file>
-        <!-- 【新增】MQTT 标签页夜间图标 -->
         <file alias="tab_mqtt.svg">icons/night/tab_mqtt.svg</file>
+        <!-- 【修正】夜间版用 icons/night/ 下的文件，路径：:/icons/night/tab_tcp.svg -->
+        <file alias="tab_tcp.svg">icons/night/tab_tcp.svg</file>
+        <file alias="tab_http.svg">icons/night/tab_http.svg</file>
         <file alias="btn_send.svg">icons/night/btn_send.svg</file>
         <file alias="btn_clear.svg">icons/night/btn_clear.svg</file>
         <file alias="btn_refresh.svg">icons/night/btn_refresh.svg</file>
@@ -27,5 +31,11 @@
     <qresource prefix="/styles">
         <file alias="app.qss">styles/app.qss</file>
         <file alias="app_night.qss">styles/app_night.qss</file>
+    </qresource>
+    <!-- 多语言翻译：lrelease 由 .ts 编译出的二进制 .qm，运行时路径 :/translations/app_*.qm -->
+    <qresource prefix="/translations">
+        <file alias="app_zh_CN.qm">translations/app_zh_CN.qm</file>
+        <file alias="app_en_US.qm">translations/app_en_US.qm</file>
+        <file alias="app_ja_JP.qm">translations/app_ja_JP.qm</file>
     </qresource>
 </RCC>

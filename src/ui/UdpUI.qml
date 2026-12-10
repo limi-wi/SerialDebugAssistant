@@ -21,6 +21,23 @@
  *
  *   QML 读取 backend.isBound → 更新 UI 状态
  *   QML 调用 module.open()/close() → 触发 C++ 逻辑
+ *
+ * ==================== 小白课堂：三个容易踩的坑 ====================
+ *
+ *   坑 1：【属性遮蔽】
+ *     本文件第 35~36 行声明了 property QtObject backend / module。
+ *     如果 C++ 只用 setContextProperty 注册对象，这两个属性会把全局对象遮蔽，
+ *     QML 里的 module 永远是 null → 点按钮没反应还不报错。
+ *     C++ 侧改用 root->setProperty("module", this) 直接写根对象属性才解决。
+ *
+ *   坑 2：【SpinBox 不能直接覆盖 contentItem】
+ *     一旦自己写 contentItem: Text {}，就等于把可输入的 TextField 换掉了，
+ *     用户就不能用键盘输入端口了。所以这里只定义 textFromValue/valueFromText，
+ *     保留默认的可编辑行为。
+ *
+ *   坑 3：【C++ 对象可能晚于 QML 创建】
+ *     Component.onCompleted 执行时 module 可能还是 null，所以要先判断。
+ *     API 用 Q_INVOKABLE 暴露后，module.xxx() 才能在 QML 里调到。
  */
 
 import QtQuick 2.15
@@ -43,6 +60,12 @@ Rectangle {
     function acC() { return nightMode ? "#60a5fa" : "#0078D4" }
 
     // 监听后端状态变化
+    // 【为什么需要手动同步？】
+    //   backend 的 isBound 不是 Q_PROPERTY（没有 NOTIFY），QML 无法自动感知变化。
+    //   C++ 每次绑定状态变化时发 statusChanged(bool)，这里收到后更新 root.isBound，
+    //   状态灯和按钮文字是靠绑定到 isBound 才自动刷新的。
+    // 【注意】解绑按钮里也手动写了 root.isBound = false，
+    //   这样点击后界面立刻响应，不用等 C++ 信号绕一圈回来。
     Connections {
         target: root.backend
         function onStatusChanged(bound) { root.isBound = bound }
@@ -99,7 +122,11 @@ Rectangle {
                                     font.pixelSize: 12
                                     Layout.fillWidth: true
                                     validator: IntValidator { bottom: 1; top: 65535 }
+                                    // textFromValue：数字 → 显示文字。这里直接转成字符串
                                     textFromValue: function(v) { return String(v) }
+                                    // valueFromText：用户输入的文字 → 数字。
+                                    // parseInt 解析失败返回 NaN，此时保持原值；
+                                    // Math.max/min 把结果夹在 1~65535 范围内，防止非法端口
                                     valueFromText: function(text) {
                                         var n = parseInt(text, 10)
                                         return isNaN(n) ? localPortSpin.value : Math.max(1, Math.min(65535, n))
